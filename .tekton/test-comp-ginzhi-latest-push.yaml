@@ -1,0 +1,43 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  annotations:
+    build.konflux-ci.dev/commit_sha: '{{revision}}'
+    build.konflux-ci.dev/context: go-app
+    build.konflux-ci.dev/repo: https://github.com/susdas-qe/multi-version-sample-app-rfgegt?rev={{revision}}
+    build.konflux-ci.dev/target_branch: '{{target_branch}}'
+    build.konflux-ci.dev/version: latest
+    pipelinesascode.tekton.dev/cancel-in-progress: "false"
+    pipelinesascode.tekton.dev/max-keep-runs: "3"
+    pipelinesascode.tekton.dev/on-cel-expression: event == "push" && target_branch
+      == "default" && builds_enabled == "true" && ( "go-app/***".pathChanged() ||
+      ".tekton/test-comp-ginzhi-latest-push.yaml".pathChanged() )
+  labels:
+    build.konflux-ci.dev/component: test-comp-ginzhi
+    pipelines.konflux-ci.dev/type: build
+  name: test-comp-ginzhi-latest-on-push
+  namespace: build-e2e-bfks
+spec:
+  params:
+  - name: git-url
+    value: '{{source_url}}'
+  - name: revision
+    value: '{{revision}}'
+  - name: output-image
+    value: quay.io/redhat-appstudio-qe/build-e2e-bfks/test-comp-ginzhi:{{revision}}
+  - name: dockerfile
+    value: docker/Dockerfile
+  - name: path-context
+    value: go-app
+  pipelineRef:
+    params:
+    - name: url
+      value: https://github.com/redhat-appstudio-qe-no-app/multi-version-sample-app
+    - name: revision
+      value: with-pipeline-config
+    - name: pathInRepo
+      value: .tekton/pull-request.yaml
+    resolver: git
+  taskRunTemplate:
+    serviceAccountName: build-pipeline-test-comp-ginzhi
+status: {}
